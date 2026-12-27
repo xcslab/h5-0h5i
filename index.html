@@ -5,7 +5,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=1080">
 <meta property="og:title" content="肖传胜 &amp; 刘畅 · 婚礼请柬">
-<meta property="og:image" content="assets/share.jpg">
+<meta property="og:image" content="https://xcslab.github.io/h5-0h5i/assets/share.jpg">
+<meta property="og:description" content="2027年2月11日，老来饭店，诚邀您见证我们的婚礼。">
 <meta name="description" content="2027年2月11日，老来饭店，诚邀您见证我们的婚礼。">
 <title>肖传胜 & 刘畅 · 婚礼请柬</title>
 <style>
@@ -725,24 +726,19 @@
   <section class="rsvp" id="rsvp">
     <div class="tag reveal">RSVP</div>
     <h2 class="serif reveal">出席回执</h2>
-    <div class="sub reveal">请告知是否出席，方便我们为您安排座位</div>
+    <div class="sub reveal">留下姓名和人数即可，一秒完成</div>
     <form class="rs-form reveal" id="rsForm" autocomplete="off" onsubmit="return false">
       <div class="rs-f"><label>您的姓名</label><input type="text" id="rsName" maxlength="20" placeholder="请输入姓名"></div>
-      <div class="rs-f"><label>是否出席</label>
-        <div class="rs-opts"><div class="rs-opt on" data-v="yes">欣然赴约</div><div class="rs-opt" data-v="no">遗憾缺席</div></div></div>
-      <div class="rs-f" id="rsCntBox"><label>出席人数（含您本人）</label>
-        <div class="rs-num"><button type="button" id="rsMinus">−</button><b id="rsCnt">1</b><button type="button" id="rsPlus">＋</button></div>
-        </div>
-      <div class="rs-f"><label>想对我们说（选填）</label><input type="text" id="rsMsg" maxlength="60" placeholder="祝福，或带儿童、需接站等"></div>
-      <button class="rs-submit serif" id="rsSubmit" type="submit">提 交 回 执</button>
+      <div class="rs-f"><label>出席人数（含您本人）</label>
+        <div class="rs-opts" id="rsCntOpts"><div class="rs-opt" data-v="1">1位</div><div class="rs-opt on" data-v="2">2位</div><div class="rs-opt" data-v="3">3位</div><div class="rs-opt" data-v="4">4位</div><div class="rs-opt" data-v="5">5位+</div></div></div>
+      <button class="rs-submit serif" id="rsSubmit" type="submit">提 交</button>
     </form>
     <div class="rs-done" id="rsDone">
-      <h3 class="serif" id="rsDoneT">回执已生成</h3>
+      <h3 class="serif" id="rsDoneT">已收到，期待光临</h3>
       <p id="rsDoneP"></p>
-      <pre id="rsPre"></pre>
-      <div class="go-btns">
-        <button class="go-btn fill" id="rsCopy" type="button">复制并发给新人</button>
-        <a class="go-btn" id="rsSms" href="#" style="display:none">短信发送</a>
+      <pre id="rsPre" style="display:none"></pre>
+      <div class="go-btns" id="rsBackup" style="display:none">
+        <button class="go-btn fill" id="rsCopy" type="button">复制回执发给新人</button>
       </div>
     </div>
   </section>
@@ -1026,15 +1022,12 @@ try{
   var W=WEDDING, $=function(i){return document.getElementById(i)};
   var navUrl='https://uri.amap.com/search?keyword='+encodeURIComponent(W.venue+' '+W.address)+'&city='+encodeURIComponent('淮北')+'&src=wedding';
   $('navFab').href=navUrl;
-  var yes=true, cnt=1;
-  var opts=document.querySelectorAll('.rs-opt');
+  var cnt=2;
+  var opts=document.getElementById('rsCntOpts').querySelectorAll('.rs-opt');
   for(var i=0;i<opts.length;i++) opts[i].addEventListener('click',function(){
     for(var j=0;j<opts.length;j++) opts[j].classList.remove('on');
-    this.classList.add('on'); yes=this.getAttribute('data-v')==='yes';
-    $('rsCntBox').style.display=yes?'block':'none';
+    this.classList.add('on'); cnt=parseInt(this.getAttribute('data-v'),10);
   });
-  $('rsMinus').addEventListener('click',function(){ if(cnt>1) $('rsCnt').textContent=--cnt; });
-  $('rsPlus').addEventListener('click',function(){ if(cnt<10) $('rsCnt').textContent=++cnt; });
   function say(m){ var t=$('toast'); t.textContent=m; t.classList.add('show'); setTimeout(function(){t.classList.remove('show')},1800); }
   function copy(t){
     try{ var ta=document.createElement('textarea'); ta.value=t; ta.style.cssText='position:fixed;left:-999px;top:0';
@@ -1044,27 +1037,24 @@ try{
   $('rsForm').addEventListener('submit',function(){
     var name=$('rsName').value.replace(/^\s+|\s+$/g,'');
     if(!name){ say('请先填写姓名'); $('rsName').focus(); return; }
-    var tel='', msg=$('rsMsg').value;
-    var text='【婚礼回执】\n姓名：'+name+'\n是否出席：'+(yes?'出席':'不能出席')+(yes?'\n人数：'+cnt+'人':'')
-      +(tel?'\n电话：'+tel:'')+(msg?'\n备注：'+msg:'');
     var btn=$('rsSubmit'); btn.disabled=true;
-    function show(sent){
+    var text='【婚礼回执】\n姓名：'+name+'\n出席：'+(cnt>=5?'5位以上':cnt+'位');
+    function done(sent){
       $('rsForm').style.display='none'; $('rsDone').style.display='block';
-      $('rsDoneT').textContent=sent?'回执已提交':'还差最后一步';
-      $('rsDoneP').textContent=sent?'感谢您的回复，期待与您相见。若想再确认一下，也可以把下面的内容发给我们。'
-        :'请点击下方按钮复制回执，再粘贴发给新人微信，我们就收到啦。';
-      $('rsPre').textContent=text;
-      if(W.phone){ var a=$('rsSms'); a.href='sms:'+W.phone+'?body='+encodeURIComponent(text); a.style.display='inline-block'; }
+      $('rsDoneT').textContent=sent?'已收到，期待光临':'还差最后一步';
+      $('rsDoneP').textContent=sent?'感谢您的回复，2027年2月11日，老来饭店见。'
+        :'网络似乎没送出去，点下方按钮复制回执，粘贴发到新人微信即可。';
+      if(!sent){ $('rsPre').style.display='block'; $('rsBackup').style.display='flex'; $('rsPre').textContent=text; }
       $('rsDone').scrollIntoView({behavior:'smooth',block:'center'});
     }
     if(W.formKey){
       var xhr=new XMLHttpRequest(); xhr.open('POST','https://api.web3forms.com/submit',true);
       xhr.setRequestHeader('Content-Type','application/json'); xhr.setRequestHeader('Accept','application/json');
-      xhr.onload=function(){ var ok=false; try{ ok=JSON.parse(xhr.responseText).success===true; }catch(e){} show(ok); };
-      xhr.onerror=function(){ show(false); }; xhr.timeout=10000; xhr.ontimeout=xhr.onerror;
-      xhr.send(JSON.stringify({access_key:W.formKey,subject:'婚礼回执：'+name+(yes?'（'+cnt+'人）':'（缺席）'),
-        from_name:'婚礼请柬',name:name,attend:yes?'出席':'不能出席',count:yes?cnt:0,note:msg,message:text}));
-    } else show(false);
+      xhr.onload=function(){ var ok=false; try{ ok=JSON.parse(xhr.responseText).success===true; }catch(e){} done(ok); };
+      xhr.onerror=function(){ done(false); }; xhr.timeout=10000; xhr.ontimeout=xhr.onerror;
+      xhr.send(JSON.stringify({access_key:W.formKey,subject:'婚礼回执：'+name+'（'+cnt+'人）',
+        from_name:'婚礼请柬',name:name,count:cnt,message:text}));
+    } else done(false);
   });
   $('rsCopy').addEventListener('click',function(){ say(copy($('rsPre').textContent)?'已复制，去微信粘贴发送':'请长按文字手动复制'); });
 })();
